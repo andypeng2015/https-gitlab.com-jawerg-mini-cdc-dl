@@ -39,7 +39,8 @@ def attach_ducklake(conn: DuckDBPyConnection, directory: Path = Path("dl")):
                 textwrap.dedent(
                     f"""
                     ATTACH 'ducklake:postgres:{derive_pg_credentials()}' AS dl (
-                        DATA_PATH '{directory.absolute()}'
+                        DATA_PATH '{directory.absolute()}',
+                        METADATA_SCHEMA 'dl'
                     )
                 """
                 ).strip(),
