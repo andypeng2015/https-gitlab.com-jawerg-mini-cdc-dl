@@ -1,8 +1,8 @@
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+CREATE EXTENSION "uuid-ossp";
 
-CREATE SCHEMA IF NOT EXISTS audit;
+CREATE SCHEMA audit;
 
-CREATE UNLOGGED TABLE IF NOT EXISTS audit.cdc (
+CREATE UNLOGGED TABLE audit.cdc (
     cdc_uuid     UUID      PRIMARY KEY DEFAULT uuid_generate_v4(),
     cdc_ts       TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'),
     cdc_op       CHAR(1)   NOT NULL,
@@ -11,7 +11,7 @@ CREATE UNLOGGED TABLE IF NOT EXISTS audit.cdc (
     data         JSONB     NOT NULL
 );
 
-CREATE OR REPLACE FUNCTION audit.record_change()
+CREATE FUNCTION audit.record_change()
   RETURNS trigger
   LANGUAGE plpgsql
 AS $$
@@ -27,6 +27,30 @@ BEGIN
 END;
 $$;
 
+-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+-- Some hypothetical application tables.
+CREATE SCHEMA app;
+
+CREATE TABLE app.author (
+    id   BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    name TEXT   NOT NULL
+);
+
+CREATE TABLE app.book (
+    id           BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    title        TEXT   NOT NULL,
+    published_at DATE   NOT NULL
+);
+
+CREATE TABLE app.book_author (
+    id        BIGINT PRIMARY KEY GENERATED ALWAYS AS IDENTITY,
+    book_id   BIGINT NOT NULL    REFERENCES app.book(id) ON DELETE CASCADE,
+    author_id BIGINT NOT NULL    REFERENCES app.author(id) ON DELETE CASCADE,
+    CONSTRAINT uq_book_author UNIQUE (book_id, author_id)
+);
+
+-- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- -- --
+-- Create the actual CDC Triggers
 DO $$
 DECLARE
   tbl RECORD;
@@ -34,9 +58,13 @@ BEGIN
   FOR tbl IN
     SELECT table_schema, table_name
       FROM information_schema.tables
-     WHERE table_schema = 'public'  -- restrict to schema of choice.
-       AND table_name   = 'dummy'   -- restrict to tables of choice.
+     WHERE table_schema = 'app'  -- restrict to schema of choice.
        AND table_type   = 'BASE TABLE'
+    -- Avoid putting triggers on tables that are already equipped.
+    EXCEPT
+    SELECT DISTINCT trigger_schema, event_object_table
+    FROM information_schema.triggers
+    WHERE action_statement = 'EXECUTE FUNCTION audit.record_change()'
   LOOP
     BEGIN
       EXECUTE format(
