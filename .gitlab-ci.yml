@@ -1,0 +1,51 @@
+variables:
+  UV_VERSION: "0.5"
+  PYTHON_VERSION: "3.13"
+  BASE_LAYER: "bookworm-slim"
+  UV_LINK_MODE: "copy"
+  UV_CACHE_DIR: ".uv-cache"
+  # Docker-in-Docker Configurations
+  DOCKER_TLS_CERTDIR: ""
+  DOCKER_HOST: "tcp://docker:2375"
+  DOCKER_DRIVER: overlay2
+
+services:
+  - name: docker:dind
+    alias: docker
+    command: [ "--tls=false" ]
+
+stages:
+  - install
+  - verify
+
+cache:
+  key:
+    files:
+      - uv.lock
+  paths:
+    - $UV_CACHE_DIR
+
+install:
+  stage: install
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  script:
+    - uv sync
+    - uv cache prune --ci
+
+typecheck:
+  stage: verify
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  script:
+    - uv venv
+    - uv sync
+    - uvx ruff check src tests
+    - uvx ruff format src tests --check
+    - uvx ty check src tests
+
+test:
+  stage: verify
+  image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  script:
+    - uv venv
+    - uv sync
+    - uv run pytest
