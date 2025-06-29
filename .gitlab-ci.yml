@@ -28,6 +28,12 @@ cache:
 install:
   stage: install
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  cache:
+    key:
+      files:
+        - uv.lock
+    paths:
+      - $UV_CACHE_DIR
   script:
     - uv sync
     - uv cache prune --ci
@@ -35,6 +41,12 @@ install:
 typecheck:
   stage: verify
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  cache:
+    key:
+      files:
+        - uv.lock
+    paths:
+      - $UV_CACHE_DIR
   script:
     - uv venv
     - uv sync
@@ -45,6 +57,12 @@ typecheck:
 test:
   stage: verify
   image: ghcr.io/astral-sh/uv:$UV_VERSION-python$PYTHON_VERSION-$BASE_LAYER
+  cache:
+    key:
+      files:
+        - uv.lock
+    paths:
+      - $UV_CACHE_DIR
   script:
     - uv venv
     - uv sync
