@@ -2,7 +2,7 @@ import textwrap
 from typing import Generator
 
 import pytest
-from duckdb.duckdb import DuckDBPyConnection
+from duckdb import DuckDBPyConnection
 
 from src.utils import load_audit_data_to_duckdb, attach_postgres, attach_ducklake
 
