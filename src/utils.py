@@ -4,7 +4,7 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from pathlib import Path
 
-from duckdb.duckdb import DuckDBPyConnection
+from duckdb import DuckDBPyConnection
 import re
 
 
@@ -36,7 +36,7 @@ def attach_postgres(conn: DuckDBPyConnection) -> Generator[None]:
 
 @contextmanager
 def attach_ducklake(conn: DuckDBPyConnection) -> Generator[None]:
-    directory = Path(os.getenv("DUCKLAKE_DATA_DIR"))
+    directory = Path(os.getenv("DUCKLAKE_DATA_DIR", "/tmp/dl"))
     conn.execute(
         ";".join(
             [
