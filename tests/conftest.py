@@ -16,13 +16,13 @@ def ddb(tmpdir: str) -> Generator[DuckDBPyConnection]:
     with PostgresContainer("postgres:17") as pg:
         os.environ["DATABASE_URL"] = pg.get_connection_url()
         with duckdb.connect(":memory:") as conn:
-            with open("tests/queries/postgres.sql") as pg_queries:
+            with open("src/queries/postgres.sql") as pg_queries:
                 with attach_postgres(conn=conn):
                     conn.execute(
                         query="CALL postgres_execute('pg', ?)",
                         parameters=(pg_queries.read(),),
                     )
-            with open("tests/queries/ducklake.sql") as dl_queries:
+            with open("src/queries/ducklake.sql") as dl_queries:
                 with attach_ducklake(conn=conn):
                     conn.execute(query=dl_queries.read())
 
