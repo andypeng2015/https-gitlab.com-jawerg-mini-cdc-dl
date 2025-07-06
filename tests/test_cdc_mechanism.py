@@ -14,7 +14,8 @@ def prep_insert_statements(ddb: DuckDBPyConnection) -> Generator[DuckDBPyConnect
         WITH
         insert_book AS (
             INSERT INTO app.book (title, published_at) 
-            VALUES ('Book One', '2023-01-01'), ('Book Two', '2023-02-01')
+            VALUES ('The First Book', '2023-01-01'), 
+                   ('The Second Book', '2023-02-01')
             RETURNING id
         ),
         insert_author AS (
@@ -32,7 +33,40 @@ def prep_insert_statements(ddb: DuckDBPyConnection) -> Generator[DuckDBPyConnect
     yield ddb
 
 
-def test_transfer_from_postgres_to_duckdb(
+@pytest.fixture()
+def prep_update_statements(
+    prep_insert_statements: DuckDBPyConnection,
+) -> Generator[DuckDBPyConnection]:
+    ddb = prep_insert_statements
+    statements = textwrap.dedent(
+        """
+        UPDATE app.book SET title = 'первая книга' WHERE title = 'The First Book';
+        UPDATE app.author SET name = 'Джон Доу' WHERE name = 'John Doe';
+        """
+    ).strip()
+    with attach_postgres(conn=ddb):
+        ddb.execute(query="CALL postgres_execute('pg', ?)", parameters=(statements,))
+    yield ddb
+
+
+@pytest.fixture()
+def prep_delete_statements(
+    prep_update_statements: DuckDBPyConnection,
+) -> Generator[DuckDBPyConnection]:
+    ddb = prep_update_statements
+    statements = textwrap.dedent(
+        """
+        DELETE FROM app.book WHERE title = 'первая книга';
+        DELETE FROM app.author WHERE name = 'Джон Доу';
+        DELETE FROM app.book_author WHERE book_id IS NULL OR author_id IS NULL;
+        """
+    ).strip()
+    with attach_postgres(conn=ddb):
+        ddb.execute(query="CALL postgres_execute('pg', ?)", parameters=(statements,))
+    yield ddb
+
+
+def test_transfer_inserts_from_postgres_to_duckdb(
     prep_insert_statements: DuckDBPyConnection,
 ) -> None:
     ddb = prep_insert_statements
@@ -41,12 +75,47 @@ def test_transfer_from_postgres_to_duckdb(
     with attach_ducklake(conn=ddb):
         cdc_rows = ddb.execute("SELECT table_name, data FROM dl.cdc").fetchall()
     assert set(cdc_rows) == {
-        ("book", '{"id": 1, "title": "Book One", "published_at": "2023-01-01"}'),
-        ("book", '{"id": 2, "title": "Book Two", "published_at": "2023-02-01"}'),
+        ("book", '{"id": 1, "title": "The First Book", "published_at": "2023-01-01"}'),
+        ("book", '{"id": 2, "title": "The Second Book", "published_at": "2023-02-01"}'),
         ("author", '{"id": 1, "name": "John Doe"}'),
         ("author", '{"id": 2, "name": "Jane Smith"}'),
         ("book_author", '{"id": 1, "book_id": 1, "author_id": 1}'),
         ("book_author", '{"id": 2, "book_id": 2, "author_id": 1}'),
         ("book_author", '{"id": 3, "book_id": 1, "author_id": 2}'),
         ("book_author", '{"id": 4, "book_id": 2, "author_id": 2}'),
+    }
+
+
+def test_transfer_updates_from_postgres_to_duckdb(
+    prep_update_statements: DuckDBPyConnection,
+) -> None:
+    ddb = prep_update_statements
+    load_audit_data_to_duckdb(conn=ddb)
+
+    with attach_ducklake(conn=ddb):
+        cdc_rows = ddb.execute(
+            "SELECT table_name, data FROM dl.cdc WHERE cdc_op = 'U'"
+        ).fetchall()
+    assert set(cdc_rows) == {
+        ("book", '{"id": 1, "title": "первая книга", "published_at": "2023-01-01"}'),
+        ("author", '{"id": 1, "name": "Джон Доу"}'),
+    }
+
+
+def test_transfer_deletes_from_postgres_to_duckdb(
+    prep_delete_statements: DuckDBPyConnection,
+) -> None:
+    ddb = prep_delete_statements
+    load_audit_data_to_duckdb(conn=ddb)
+
+    with attach_ducklake(conn=ddb):
+        cdc_rows = ddb.execute(
+            "SELECT table_name, data FROM dl.cdc WHERE cdc_op = 'D'"
+        ).fetchall()
+    assert set(cdc_rows) == {
+        ("book", '{"id": 1, "title": "первая книга", "published_at": "2023-01-01"}'),
+        ("author", '{"id": 1, "name": "Джон Доу"}'),
+        ("book_author", '{"id": 1, "book_id": 1, "author_id": 1}'),
+        ("book_author", '{"id": 2, "book_id": 2, "author_id": 1}'),
+        ("book_author", '{"id": 3, "book_id": 1, "author_id": 2}'),
     }
