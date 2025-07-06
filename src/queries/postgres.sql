@@ -4,7 +4,7 @@ CREATE SCHEMA audit;
 
 CREATE UNLOGGED TABLE audit.cdc (
     cdc_uuid     UUID      PRIMARY KEY DEFAULT uuid_generate_v4(),
-    cdc_ts       TIMESTAMP NOT NULL DEFAULT (now() AT TIME ZONE 'UTC'),
+    cdc_ts       TIMESTAMP NOT NULL    DEFAULT (now() AT TIME ZONE 'UTC'),
     cdc_op       CHAR(1)   NOT NULL,
     table_schema TEXT      NOT NULL,
     table_name   TEXT      NOT NULL,
