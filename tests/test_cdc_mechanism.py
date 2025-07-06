@@ -1,8 +1,11 @@
 import textwrap
+from pathlib import Path
 from typing import Generator
 
+import duckdb
 import pytest
 from duckdb import DuckDBPyConnection
+from duckdb import InvalidInputException
 
 from src.utils import load_audit_data_to_duckdb, attach_postgres, attach_ducklake
 
@@ -149,3 +152,34 @@ def test_ducklake_snapshots(prep_delete_statements: DuckDBPyConnection) -> None:
             (3, 1, {"tables_inserted_into": ["1"]}),
             (4, 1, {"tables_inserted_into": ["1"]}),
         ]
+
+
+def test_encryption(tmpdir: str, prep_insert_statements: DuckDBPyConnection) -> None:
+    ddb = prep_insert_statements
+
+    with attach_ducklake(conn=ddb):
+        results = (
+            ddb.execute(
+                textwrap.dedent(
+                    """
+                SELECT path, encryption_key
+                FROM __ducklake_metadata_dl.dl.ducklake_data_file
+                WHERE data_file_id = 0 
+                """
+                ).strip()
+            )
+            .arrow()
+            .to_pylist()
+        )
+        assert len(results) == 1
+        result = results[0]
+        assert result.get("encryption_key") is not None
+
+    # Now try to read the parquet file with another DuckDB instance, in order to
+    # check that the encryption key is required.
+    with duckdb.connect(":memory:") as dbb_read:
+        try:
+            file_path = Path(tmpdir) / "dl" / "main" / "cdc" / result["path"]
+            dbb_read.execute(f"DESCRIBE SELECT * FROM '{file_path}'")
+        except InvalidInputException as e:
+            assert str(e).endswith("is encrypted, but 'encryption_config' was not set")
