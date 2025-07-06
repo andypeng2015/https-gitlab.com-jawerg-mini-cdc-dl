@@ -10,6 +10,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "pyarrow>=20.0.0",
     "pytest>=8.4.1",
     "pytest-xdist>=3.8.0",
     "testcontainers-postgres>=0.0.1rc1",
