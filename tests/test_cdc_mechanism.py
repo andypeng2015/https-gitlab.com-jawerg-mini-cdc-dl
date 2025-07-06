@@ -30,6 +30,7 @@ def prep_insert_statements(ddb: DuckDBPyConnection) -> Generator[DuckDBPyConnect
     ).strip()
     with attach_postgres(conn=ddb):
         ddb.execute(query="CALL postgres_execute('pg', ?)", parameters=(statements,))
+    load_audit_data_to_duckdb(conn=ddb)
     yield ddb
 
 
@@ -46,6 +47,7 @@ def prep_update_statements(
     ).strip()
     with attach_postgres(conn=ddb):
         ddb.execute(query="CALL postgres_execute('pg', ?)", parameters=(statements,))
+    load_audit_data_to_duckdb(conn=ddb)
     yield ddb
 
 
@@ -63,6 +65,7 @@ def prep_delete_statements(
     ).strip()
     with attach_postgres(conn=ddb):
         ddb.execute(query="CALL postgres_execute('pg', ?)", parameters=(statements,))
+    load_audit_data_to_duckdb(conn=ddb)
     yield ddb
 
 
@@ -70,7 +73,6 @@ def test_transfer_inserts_from_postgres_to_duckdb(
     prep_insert_statements: DuckDBPyConnection,
 ) -> None:
     ddb = prep_insert_statements
-    load_audit_data_to_duckdb(conn=ddb)
 
     with attach_ducklake(conn=ddb):
         cdc_rows = ddb.execute("SELECT table_name, data FROM dl.cdc").fetchall()
@@ -90,7 +92,6 @@ def test_transfer_updates_from_postgres_to_duckdb(
     prep_update_statements: DuckDBPyConnection,
 ) -> None:
     ddb = prep_update_statements
-    load_audit_data_to_duckdb(conn=ddb)
 
     with attach_ducklake(conn=ddb):
         cdc_rows = ddb.execute(
@@ -106,7 +107,6 @@ def test_transfer_deletes_from_postgres_to_duckdb(
     prep_delete_statements: DuckDBPyConnection,
 ) -> None:
     ddb = prep_delete_statements
-    load_audit_data_to_duckdb(conn=ddb)
 
     with attach_ducklake(conn=ddb):
         cdc_rows = ddb.execute(
@@ -119,3 +119,33 @@ def test_transfer_deletes_from_postgres_to_duckdb(
         ("book_author", '{"id": 2, "book_id": 2, "author_id": 1}'),
         ("book_author", '{"id": 3, "book_id": 1, "author_id": 2}'),
     }
+
+
+def test_ducklake_snapshots(prep_delete_statements: DuckDBPyConnection) -> None:
+    ddb = prep_delete_statements
+
+    with attach_ducklake(conn=ddb):
+        dl_table_file_counts = ddb.execute(
+            textwrap.dedent(
+                """
+                SELECT data_file_id, record_count
+                FROM __ducklake_metadata_dl.dl.ducklake_data_file AS ddf
+                JOIN __ducklake_metadata_dl.dl.ducklake_table AS dt USING (table_id)
+                WHERE dt.table_name = 'cdc'
+                """
+            ).strip()
+        ).fetchall()
+        assert set(dl_table_file_counts) == {(0, 8), (1, 2), (2, 5)}
+
+        # Note: The audit.cdc is an append-only table, thus it's correct that we
+        # only see insertions, although we performed updates and deletes.
+        snapshots = ddb.execute(
+            "FROM dl.snapshots() SELECT snapshot_id, schema_version, changes"
+        ).fetchall()
+        assert snapshots == [
+            (0, 0, {"schemas_created": ["main"]}),
+            (1, 1, {"tables_created": ["main.cdc"]}),
+            (2, 1, {"tables_inserted_into": ["1"]}),
+            (3, 1, {"tables_inserted_into": ["1"]}),
+            (4, 1, {"tables_inserted_into": ["1"]}),
+        ]
