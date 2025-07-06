@@ -48,4 +48,4 @@ test:
   script:
     - uv venv
     - uv sync
-    - uv run pytest
+    - uv run pytest -n auto --durations=0
