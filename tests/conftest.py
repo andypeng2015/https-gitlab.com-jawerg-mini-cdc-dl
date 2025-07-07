@@ -8,6 +8,8 @@ from duckdb import DuckDBPyConnection
 from testcontainers.postgres import PostgresContainer
 
 from src.utils import attach_postgres, attach_ducklake
+from src.models import QueryContainer as SrcQueryContainer
+from tests.models import QueryContainer as TstQueryContainer
 
 
 @pytest.fixture(scope="function")
@@ -16,14 +18,21 @@ def ddb(tmpdir: str) -> Generator[DuckDBPyConnection]:
     with PostgresContainer("postgres:17") as pg:
         os.environ["DATABASE_URL"] = pg.get_connection_url()
         with duckdb.connect(":memory:") as conn:
-            with open("src/queries/postgres.sql") as pg_queries:
-                with attach_postgres(conn=conn):
-                    conn.execute(
-                        query="CALL postgres_execute('pg', ?)",
-                        parameters=(pg_queries.read(),),
-                    )
-            with open("src/queries/ducklake.sql") as dl_queries:
-                with attach_ducklake(conn=conn):
-                    conn.execute(query=dl_queries.read())
+            with attach_postgres(conn=conn):
+                # assemble queries for test base via QueryContainers
+                src_qc = SrcQueryContainer()
+                tgt_qc = TstQueryContainer()
+                pg_queries = ";\n\n".join(
+                    [
+                        src_qc.pg.create_audit_schema,
+                        tgt_qc.pg.create_app_schema,
+                        src_qc.pg.create_cdc_triggers,
+                    ]
+                )
+                conn.execute(
+                    query="CALL postgres_execute('pg', ?)", parameters=(pg_queries,)
+                )
+            with attach_ducklake(conn=conn):
+                conn.execute(query=src_qc.ddb.create_dl_cdc_table)
 
             yield conn
