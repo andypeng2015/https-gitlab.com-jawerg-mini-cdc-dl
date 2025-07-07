@@ -7,7 +7,8 @@ import pytest
 from duckdb import DuckDBPyConnection
 from duckdb import InvalidInputException
 
-from src.utils import load_audit_data_to_duckdb, attach_postgres, attach_ducklake
+from src.utils import load_audit_data_to_duckdb
+from src.attachments import attach_postgres, attach_ducklake
 
 
 @pytest.fixture()

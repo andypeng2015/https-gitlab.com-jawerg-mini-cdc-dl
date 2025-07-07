@@ -5,10 +5,9 @@ from duckdb import DuckDBPyConnection
 
 from src.utils import (
     create_pg_schema_infos,
-    attach_ducklake,
-    attach_postgres,
     update_pg_schema_infos,
 )
+from src.attachments import attach_postgres, attach_ducklake
 
 
 @pytest.fixture()
