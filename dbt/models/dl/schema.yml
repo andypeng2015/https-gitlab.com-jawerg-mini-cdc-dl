@@ -1,0 +1,50 @@
+version: 2
+
+models:
+  - name: fetch_pg_cdc_batch
+    description: "Change data capture log for all tables in the data lake"
+    columns:
+      - name: cdc_uuid
+        description: "Universally unique identifier for each CDC record"
+        tests:
+          - not_null
+          - unique
+
+      - name: cdc_ts
+        description: "Timestamp when the change was recorded in the source"
+        tests:
+          - not_null
+
+      - name: cdc_op
+        description: "Operation type: Insert, Update, or Delete"
+        tests:
+          - not_null
+          - accepted_values:
+              values: [ 'I', 'U', 'D' ]
+
+      - name: dl_ts
+        description: "Timestamp when the record was loaded into the data lake"
+        tests:
+          - not_null
+
+      - name: table_schema
+        description: "Schema name of the table where the change occurred"
+        tests:
+          - not_null
+
+      - name: table_name
+        description: "Name of the table where the change occurred"
+        tests:
+          - not_null
+
+      - name: data
+        description: "JSON payload of the CDC event"
+        tests:
+          - not_null
+
+sources:
+  - name: pg_audit
+    database: pg
+    schema: audit
+    tables:
+      - name: cdc_old
