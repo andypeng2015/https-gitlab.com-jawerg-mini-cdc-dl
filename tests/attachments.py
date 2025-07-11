@@ -6,13 +6,14 @@ from pathlib import Path
 from typing import Generator
 
 from duckdb import DuckDBPyConnection
+from testcontainers.postgres import PostgresContainer
 
 
-def derive_pg_credentials() -> str:
+def derive_pg_credentials(pg: PostgresContainer) -> str:
     pattern = re.compile(
         r"postgresql\+psycopg2://(?P<user>[^:]+):(?P<password>[^@]+)@(?P<host>[^:]+):(?P<port>\d+)/(?P<dbname>[^/]+)"
     )
-    match = pattern.match(os.getenv("DATABASE_URL", ""))
+    match = pattern.match(pg.get_connection_url())
     if match:
         components = match.groupdict()
         return (
@@ -26,17 +27,26 @@ def derive_pg_credentials() -> str:
         raise ValueError("DATABASE_URL does not match expected format.")
 
 
+def derive_pg_port(pg: PostgresContainer) -> str:
+    pattern = re.compile(r"@[^:]+:(?P<port>\d+)/")
+    match = pattern.search(pg.get_connection_url())
+    if match:
+        return match.group(1)
+    else:
+        raise ValueError("Port not found in DATABASE_URL.")
+
+
 @contextmanager
-def attach_postgres(conn: DuckDBPyConnection) -> Generator[None]:
+def attach_postgres(conn: DuckDBPyConnection, pg: PostgresContainer) -> Generator[None]:
     conn.execute("INSTALL postgres")
-    conn.execute(f"ATTACH '{derive_pg_credentials()}' AS pg (TYPE postgres)")
+    conn.execute(f"ATTACH '{derive_pg_credentials(pg=pg)}' AS pg (TYPE postgres)")
     yield
     conn.execute("DETACH pg")
 
 
 @contextmanager
-def attach_ducklake(conn: DuckDBPyConnection) -> Generator[None]:
-    directory = Path(os.getenv("DUCKLAKE_DATA_DIR", "/tmp/dl"))
+def attach_ducklake(conn: DuckDBPyConnection, pg: PostgresContainer) -> Generator[None]:
+    directory = Path(os.getenv("DDB_DL_DATA_PATH", "/tmp/dl"))
     conn.execute(
         ";".join(
             [
@@ -44,7 +54,7 @@ def attach_ducklake(conn: DuckDBPyConnection) -> Generator[None]:
                 "INSTALL postgres",
                 textwrap.dedent(
                     f"""
-                    ATTACH 'ducklake:postgres:{derive_pg_credentials()}' AS dl (
+                    ATTACH 'ducklake:postgres:{derive_pg_credentials(pg=pg)}' AS dl (
                         DATA_PATH '{directory.absolute()}',
                         METADATA_SCHEMA 'dl',
                         ENCRYPTED
