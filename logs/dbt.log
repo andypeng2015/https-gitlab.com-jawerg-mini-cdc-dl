@@ -1,0 +1,45 @@
+[0m07:44:16.877454 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x103c76660>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x104ca3b10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x104ca3d90>]}
+
+
+============================== 07:44:16.895387 | 69a897a5-84a2-44cd-a148-16f7e8bce866 ==============================
+[0m07:44:16.895387 [info ] [MainThread]: Running with dbt=1.10.3
+[0m07:44:16.895712 [debug] [MainThread]: running dbt with arguments {'printer_width': '80', 'indirect_selection': 'eager', 'log_cache_events': 'False', 'write_json': 'True', 'partial_parse': 'True', 'cache_selected_only': 'False', 'warn_error': 'None', 'version_check': 'True', 'profiles_dir': '/Users/jawerg/.dbt', 'log_path': 'logs', 'debug': 'False', 'fail_fast': 'False', 'use_colors': 'True', 'use_experimental_parser': 'False', 'no_print': 'None', 'quiet': 'False', 'empty': 'None', 'log_format': 'default', 'introspect': 'True', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'invocation_command': 'dbt init', 'target_path': 'None', 'static_parser': 'True', 'send_anonymous_usage_stats': 'True'}
+[0m07:44:47.873192 [debug] [MainThread]: Starter project path: /Users/jawerg/projectiles/medium/mini-cdc-dl/.venv/lib/python3.13/site-packages/dbt/include/starter_project
+[0m07:44:47.881167 [info ] [MainThread]: 
+Your new dbt project "dbt" was created!
+
+For more information on how to configure the profiles.yml file,
+please consult the dbt documentation here:
+
+  https://docs.getdbt.com/docs/configure-your-profile
+
+One more thing:
+
+Need help? Don't hesitate to reach out to us via GitHub issues or on Slack:
+
+  https://community.getdbt.com/
+
+Happy modeling!
+
+[0m07:44:47.881660 [info ] [MainThread]: Setting up your profile.
+[0m07:44:49.762329 [debug] [MainThread]: Resource report: {"command_name": "init", "command_success": true, "command_wall_clock_time": 32.920082, "process_in_blocks": "0", "process_kernel_time": 0.305332, "process_mem_max_rss": "146079744", "process_out_blocks": "0", "process_user_time": 1.532863}
+[0m07:44:49.762713 [debug] [MainThread]: Command `dbt init` succeeded at 07:44:49.762651 after 32.92 seconds
+[0m07:44:49.762939 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x104d2c2b0>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x104f7ab10>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x104d76140>]}
+[0m07:44:49.763163 [debug] [MainThread]: Flushing usage events
+[0m07:44:50.455525 [debug] [MainThread]: An error was encountered while trying to flush usage events
+[0m21:28:20.226835 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'start', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x1063c7380>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10737bd90>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10737bc50>]}
+
+
+============================== 21:28:20.232872 | d787d5f8-d1c6-44aa-bd8b-f4b9d4e2dc5d ==============================
+[0m21:28:20.232872 [info ] [MainThread]: Running with dbt=1.10.3
+[0m21:28:20.233215 [debug] [MainThread]: running dbt with arguments {'printer_width': '80', 'indirect_selection': 'eager', 'log_cache_events': 'False', 'write_json': 'True', 'partial_parse': 'True', 'cache_selected_only': 'False', 'profiles_dir': '/Users/jawerg/.dbt', 'debug': 'False', 'fail_fast': 'False', 'log_path': 'logs', 'version_check': 'True', 'warn_error': 'None', 'use_colors': 'True', 'use_experimental_parser': 'False', 'no_print': 'None', 'quiet': 'False', 'empty': 'False', 'log_format': 'default', 'introspect': 'True', 'invocation_command': 'dbt run', 'static_parser': 'True', 'target_path': 'None', 'warn_error_options': 'WarnErrorOptionsV2(error=[], warn=[], silence=[])', 'send_anonymous_usage_stats': 'True'}
+[0m21:28:20.233516 [error] [MainThread]: Encountered an error:
+Runtime Error
+  No dbt_project.yml found at expected path /Users/jawerg/projectiles/medium/mini-cdc-dl/dbt_project.yml
+  Verify that each entry within packages.yml (and their transitive dependencies) contains a file named dbt_project.yml
+  
+[0m21:28:20.233827 [debug] [MainThread]: Resource report: {"command_name": "run", "command_success": false, "command_wall_clock_time": 0.017742584, "process_in_blocks": "0", "process_kernel_time": 0.079035, "process_mem_max_rss": "106332160", "process_out_blocks": "0", "process_user_time": 0.566906}
+[0m21:28:20.234038 [debug] [MainThread]: Command `dbt run` failed at 21:28:20.233997 after 0.02 seconds
+[0m21:28:20.234211 [debug] [MainThread]: Sending event: {'category': 'dbt', 'action': 'invocation', 'label': 'end', 'context': [<snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x107284c30>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x10720fe30>, <snowplow_tracker.self_describing_json.SelfDescribingJson object at 0x107225f20>]}
+[0m21:28:20.234370 [debug] [MainThread]: Flushing usage events
+[0m21:28:20.757070 [debug] [MainThread]: An error was encountered while trying to flush usage events
