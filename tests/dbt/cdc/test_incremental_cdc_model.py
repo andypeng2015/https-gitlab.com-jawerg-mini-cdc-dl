@@ -99,12 +99,13 @@ def prep_delete_statements(ddb: DuckDBPyConnection) -> None:
 
 
 def dbt_run() -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["dbt", "run", "--project-dir", "dbt"],
-        check=False,
-        capture_output=True,
-        text=True,
+    cmd = (
+        "dbt run "
+        "--project-dir dbt "
+        "--profiles-dir tests/dbt "
+        "--select fetch_pg_cdc_batch "
     )
+    return subprocess.run(cmd.split(" "), check=False, capture_output=True, text=True)
 
 
 def validate_insert_cdc_rows(ddb: DuckDBPyConnection) -> None:
@@ -165,7 +166,7 @@ class TestIncrementalChangeDataCaptureModel:
         validate_update_cdc_rows(ddb)
 
     def test_022_unchanged_insert_batch_rows(self, ddb):
-        validate_insert_cdc_rows(ddb)
+        validate_insert_cdc_rows(ddb)  # must remain unchanged
 
     def test_030_delete_batch_dbt_run(self, ddb):
         prep_delete_statements(ddb)
@@ -176,10 +177,10 @@ class TestIncrementalChangeDataCaptureModel:
         validate_delete_cdc_rows(ddb)
 
     def test_032_unchanged_insert_batch_rows(self, ddb):
-        validate_insert_cdc_rows(ddb)
+        validate_insert_cdc_rows(ddb)  # must remain unchanged
 
     def test_033_unchanged_update_batch_rows(self, ddb):
-        validate_update_cdc_rows(ddb)
+        validate_update_cdc_rows(ddb)  # must remain unchanged
 
     def test_040_validate_table_file_counts(self, ddb):
         dl_table_file_counts = ddb.execute(

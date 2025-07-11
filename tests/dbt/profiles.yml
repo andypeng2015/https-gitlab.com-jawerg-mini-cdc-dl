@@ -1,0 +1,29 @@
+mini_cdc_dl:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      database: dl
+      schema: main
+      extensions:
+        - postgres
+        - ducklake
+      secrets:
+        - type: postgres
+          name: pg_credentials
+          host: "{{ env_var('DDB_PG_HOST') }}"
+          port: "{{ env_var('DDB_PG_PORT') }}"
+          user: "{{ env_var('DDB_PG_USERNAME') }}"
+          password: "{{ env_var('DDB_PG_PASSWORD') }}"
+          database: "{{ env_var('DDB_PG_DATABASE') }}"
+      attach:
+        - path: "ducklake:postgres:"
+          alias: dl
+          options:
+            meta_secret: pg_credentials
+            data_path: "{{ env_var('DDB_DL_DATA_PATH') }}"
+            metadata_schema: dl
+            encrypted: true
+        - path: "postgresql://{{ env_var('DDB_PG_USERNAME') }}:{{ env_var('DDB_PG_PASSWORD') }}@{{ env_var('DDB_PG_HOST') }}:{{ env_var('DDB_PG_PORT') }}/{{ env_var('DDB_PG_DATABASE') }}"
+          type: postgres
+          alias: pg

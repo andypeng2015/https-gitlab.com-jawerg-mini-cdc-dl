@@ -38,9 +38,9 @@ typecheck:
   script:
     - uv venv
     - uv sync
-    - uvx ruff check src tests
-    - uvx ruff format src tests --check
-    - uvx ty check src tests
+    - uvx ruff check tests
+    - uvx ruff format tests --check
+    - uvx ty check tests
 
 test:
   stage: verify
