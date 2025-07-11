@@ -12,7 +12,6 @@ dependencies = [
 [dependency-groups]
 dev = [
     "pytest>=8.4.1",
-    "pytest-xdist>=3.8.0",
     "testcontainers-postgres>=0.0.1rc1",
 ]
 lint = [

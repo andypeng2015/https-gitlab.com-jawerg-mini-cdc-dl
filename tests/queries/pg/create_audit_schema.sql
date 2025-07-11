@@ -2,7 +2,7 @@ CREATE EXTENSION "uuid-ossp";
 
 CREATE SCHEMA audit;
 
-CREATE UNLOGGED TABLE audit.cdc (
+CREATE LOGGED TABLE audit.cdc (
     cdc_uuid     UUID      PRIMARY KEY DEFAULT uuid_generate_v4(),
     cdc_ts       TIMESTAMP NOT NULL    DEFAULT (now() AT TIME ZONE 'UTC'),
     cdc_op       CHAR(1)   NOT NULL,
